@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="196" viewBox="0 0 900 196" role="img" aria-labelledby="title description">
+  <title id="title">Biases for which the probability bound holds for every weight vector</title>
+  <desc id="description">At least the mean includes the closed interval from zero to one third and the isolated points one half and one. Above the mean includes zero up to, but excluding, one third.</desc>
+  <rect x="1" y="1" width="898" height="194" rx="14" fill="#f7fafb" stroke="#dce5eb"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <g fill="#536679" font-size="15" font-weight="bold" letter-spacing="2">
+      <text x="34" y="34">EVENT</text>
+      <text x="247" y="34">BERNOULLI BIAS</text>
+    </g>
+    <path d="M248 52V150 M448 52V150 M548 52V150 M848 52V150" stroke="#bfced8" stroke-dasharray="4 5"/>
+    <path d="M248 72H848 M248 128H848" stroke="#c7d4dd" stroke-width="2"/>
+    <g fill="#1c3348" font-size="21">
+      <text x="34" y="79">At least the mean</text>
+      <text x="34" y="135">Above the mean</text>
+    </g>
+    <g fill="#086d67">
+      <path d="M248 72H448" stroke="#086d67" stroke-width="7"/>
+      <circle cx="248" cy="72" r="8"/><circle cx="448" cy="72" r="8"/>
+      <circle cx="548" cy="72" r="8"/><circle cx="848" cy="72" r="8"/>
+    </g>
+    <path d="M248 128H448" stroke="#334f9d" stroke-width="7"/>
+    <circle cx="248" cy="128" r="8" fill="#334f9d"/>
+    <circle cx="448" cy="128" r="7" stroke-width="4" stroke="#334f9d" fill="#f7fafb"/>
+    <g font-size="20" text-anchor="middle" fill="#253b51">
+      <text x="248" y="174">0</text><text x="448" y="174">1/3</text>
+      <text x="548" y="174">1/2</text><text x="848" y="174">1</text>
+    </g>
+  </g>
+</svg>

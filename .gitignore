@@ -1,0 +1,17 @@
+# Lean and Lake
+.lake/
+*.olean
+*.ilean
+
+# Local TeX builds
+/paper/main.pdf
+/paper/*.aux
+/paper/*.log
+/paper/*.out
+/paper/*.fls
+/paper/*.fdb_latexmk
+/paper/*.synctex.gz
+
+# Editor and system files
+.DS_Store
+*~

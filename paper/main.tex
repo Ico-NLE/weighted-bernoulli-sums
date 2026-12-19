@@ -1,0 +1,898 @@
+\documentclass[11pt,letterpaper]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs,xcolor}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[letterpaper,hcentering,textwidth=6.2in,top=1.03in,bottom=1.03in,
+            includeheadfoot,headsep=15pt,footskip=24pt]{geometry}
+\usepackage[hidelinks,bookmarksnumbered,unicode]{hyperref}
+\hypersetup{
+  pdftitle={A proof of the Milojevi\'c--Sudakov conjecture on weighted Bernoulli sums},
+  pdfauthor={Denis Rasskazov},
+  pdfsubject={Probability inequalities for weighted Bernoulli sums},
+  pdfkeywords={Bernoulli sums, tail probabilities, discrete probability, Lean}
+}
+% Text extraction of large math symbols on older pdfLaTeX installations.
+\ifdefined\pdfglyphtounicode
+  \pdfglyphtounicode{summationtext}{2211}
+  \pdfglyphtounicode{summationdisplay}{2211}
+  \pdfglyphtounicode{parenleftbig}{0028}
+  \pdfglyphtounicode{parenrightbig}{0029}
+  \pdfglyphtounicode{parenleftBig}{0028}
+  \pdfglyphtounicode{parenrightBig}{0029}
+  \pdfglyphtounicode{parenleftbigg}{0028}
+  \pdfglyphtounicode{parenrightbigg}{0029}
+  \pdfglyphtounicode{braceleftBigg}{007B}
+  \pdfglyphtounicode{bracelefttp}{23A7}
+  \pdfglyphtounicode{braceleftmid}{23A8}
+  \pdfglyphtounicode{braceleftbt}{23A9}
+  \pdfglyphtounicode{braceex}{23AA}
+\fi
+\setlength{\emergencystretch}{1.2em}
+\raggedbottom
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\numberwithin{equation}{section}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\R}{\mathbb R}
+\newcommand{\ind}[1]{\mathbf{1}_{\{#1\}}}
+\newcommand{\pos}[1]{(#1)_+}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\arxivref}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+
+\begin{document}
+
+\title[Weighted Bernoulli sums at the mean]{A proof of the Milojevi\'c--Sudakov conjecture\\
+on weighted Bernoulli sums}
+\author{Denis Rasskazov}
+\date{December 12, 2026}
+\subjclass[2020]{Primary 60E15. Secondary 60C05}
+\keywords{Weighted Bernoulli sums, tail probabilities, equality cases, discrete probability}
+
+\begin{abstract}
+Let $X=\sum_{i=1}^m w_i\xi_i$, where the $\xi_i$ are independent
+Bernoulli variables with common parameter $p$ and the positive weights
+sum to one. We prove that $\mathbb P(X\ge p)\ge p$ for $0\le p\le 1/3$,
+as conjectured by Milojevi\'c and Sudakov. For $0<p\le 1/3$, equality
+holds exactly when $\max_i w_i>1-p$. For $0<p<1/3$ we also have
+$\mathbb P(X>p)\ge p$, with equality exactly when $\max_i w_i\ge 1-p$.
+The proof conditions on at most three of the largest summands and
+compares the two tails of the remaining sum by induction and discrete
+integration by parts. A Lean formalization accompanies the paper.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Select each member of a finite set independently with probability $p$.
+If all the weight is on one member, the sample reaches its expected
+weight with probability $p$ for $p>0$. Can spreading the weight over
+several members make this probability smaller?
+
+There is a simple answer when $p=1/k$ for a positive integer $k$.
+Assign each member independently and uniformly to one of $k$ boxes.
+At least one box receives at least the average weight, and the contents
+of each box have the required distribution. This argument of
+Alon, Emek, Feldman and Tennenholtz \cite{AEFT} gives the lower bound
+$1/k$. Passing from these reciprocals to an interval is delicate.
+Even for fixed weights the probability can jump down as the threshold
+passes a subset sum.
+
+We allow the total weight to vary, since we will remove coordinates.
+Throughout, $\xi_1,\ldots,\xi_m$ are independent Bernoulli$(p)$
+variables, $m\ge1$, and $w_1,\ldots,w_m$ are positive. Write
+\[
+  Z=\sum_{i=1}^m w_i\xi_i,\qquad
+  W=\sum_{i=1}^m w_i,\qquad M=\max_i w_i .
+\]
+Thus $\E Z=pW$. The first inequality below proves Conjecture~1 of
+Milojevi\'c and Sudakov \cite{MS}.
+
+\begin{theorem}\label{thm:main}
+For $0<p\le 1/3$,
+\begin{equation}\label{eq:weak}
+  \Prob(Z\ge pW)\ge p,\qquad
+  \Prob(Z\ge pW)=p \iff M>(1-p)W.
+\end{equation}
+For $0<p<1/3$,
+\begin{equation}\label{eq:strict}
+  \Prob(Z>pW)\ge p,\qquad
+  \Prob(Z>pW)=p \iff M\ge(1-p)W.
+\end{equation}
+\end{theorem}
+
+At $p=0$ the two probabilities are $1$ and $0$, respectively.
+The change from $>$ to $\ge$ on the right of \eqref{eq:strict}
+has a simple explanation. If $M=(1-p)W$, selecting all the other
+coordinates and omitting the largest gives exactly the mean.
+
+Theorem~\ref{thm:main} completes the classification asked for in
+Problem~3 of the second batch of \emph{First Proof}
+\cite[Section~3.3]{FP}. Zero weights there can simply be deleted.
+
+\begin{corollary}\label{cor:range}
+Among $p\in[0,1]$, the parameters for which $\Prob(Z\ge pW)\ge p$
+for every choice of weights form the set
+$[0,1/3]\cup\{1/2,1\}$. For $\Prob(Z>pW)\ge p$ the corresponding
+set is $[0,1/3)$.
+\end{corollary}
+
+\begin{proof}
+At $p=1/2$ the law of $Z$ is symmetric about $W/2$, and at $p=1$
+we have $Z=W$ almost surely. For the exclusions, use the examples of
+Milojevi\'c and Sudakov \cite[Proposition~7]{MS}. For $1/3<p<1/2$ three equal weights require
+at least two successes, of probability
+$3p^2-2p^3=p-p(1-p)(1-2p)<p$. For $1/2<p<1$ two equal weights
+require two successes, of probability $p^2<p$.
+For strict exceedance the three-weight example also fails at $p=1/3$,
+giving $7/27$, and the two-weight example fails at $p=1/2$.
+Strict exceedance is impossible at $p=1$.
+\end{proof}
+
+\subsection*{Related work}
+Alon et al.\ \cite{AEFT} obtained the lower bound $p(1-p)/10$ for
+general $p$. Fernandez \cite{Fernandez} asked the question above in
+2012, explicitly considering the restriction $p\le 1/3$.
+Milojevi\'c and Sudakov \cite{MS} related it to a variant of the
+Manickam--Mikl\'os--Singhi conjecture on the number of nonnegative
+$k$-sums. Combined with a theorem of Pokrovskiy \cite{Pok}, their
+argument gives the bound $p$ for $p\le 10^{-46}$. The report
+\cite[Section~5.3]{FP} also records the case $p=2/k$ for integers
+$k\ge6$. For at most seven weights, Barritz \cite{Barritz} proposed
+a computer-assisted proof of a quantitative improvement when $M<pW$.
+
+Two recent preprints prove results on nonnegative $k$-sums with
+consequences for this question. Fan and Chen
+\cite[Corollary~5.2]{FC} give a stability estimate for $0<p\le1/4$.
+For finite positive weights, they characterize equality by almost
+sure coincidence of the event with selection of a largest weight.
+Wen and Lv \cite[Theorem~1.4]{WL} establish the bound for
+$0\le p\le1/4+\eta$ for an absolute $\eta>0$. Our argument works
+directly with independent coordinates throughout the conjectured range.
+
+\subsection*{Proof strategy}
+We prove the strict version first. The central observation is that
+induction on the number of summands gives more than a bound at the
+mean. Removing two or more coordinates leaves room to add back one
+summand of \emph{arbitrary} weight. Varying this weight compares an
+upper tail of the remaining sum with a lower tail at a different
+distance from its mean.
+
+Section~\ref{sec:reduction} reduces the problem to $1/4\le p<1/3$.
+Section~\ref{sec:comparisons} gives two further comparisons for centered
+sums. If either of the first two gaps in the ordered weights is
+large, these comparisons suffice (Section~\ref{sec:gaps}). Otherwise
+we condition on the three largest coordinates. The conditional
+probability is then a step function of the remaining sum. We bound it
+from below in two ways, according to the variance of that sum
+(Sections~\ref{sec:small} and~\ref{sec:large}).
+
+\section{Reduction to a short interval}\label{sec:reduction}
+
+Write $\wt(I)=\sum_{i\in I}w_i$ for a set of indices $I$.
+We isolate the part of the proof where the weights matter most.
+
+\begin{proposition}\label{prop:strip}
+If $1/4\le p<1/3$ and $M\le pW$, then $\Prob(Z>pW)>p$.
+\end{proposition}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main} assuming Proposition~\ref{prop:strip}]
+For any $0<p<1/3$, if $M>pW$, selecting a largest weight suffices
+for strict exceedance. If $W-M\le pW$, its selection is also necessary.
+If $W-M>pW$, omitting that weight and selecting all the others gives
+an additional outcome of positive probability. This proves
+\eqref{eq:strict} when $M>pW$. In particular the proposition gives
+\eqref{eq:strict} on the whole interval $[1/4,1/3)$.
+
+Now suppose the strict lower bound holds for every family at parameter
+$u\in(0,1/3)$ and put $p=u/(1+u)$. Choose a set $I$ with inclusion
+probability $p$, then a set $J$ from its complement with inclusion
+probability $u$, independently across indices at each stage.
+Since $(1-p)u=p$, the two sets have the same marginal law.
+Write $\mu=\Prob(\wt(I)>pW)$. Whenever $\wt(I)\le pW$, the
+complement is nonempty and
+\[
+  \E[\wt(J)\mid I]=u(W-\wt(I))\ge pW .
+\]
+Applying the bound at $u$ on this complement yields
+\[
+ \mu\ge u(1-\mu)+\Prob\bigl(\wt(I)>pW,\ \wt(J)>pW\bigr).
+\]
+Thus $\mu\ge p$. If $M\le pW$, take indices in any order until their
+weight first exceeds $pW$. The resulting set $K$ has weight at most
+$2pW$, so $\wt(K^c)>pW$. The outcome $I=K$, $J=K^c$ has positive
+probability, giving $\mu>p$. The step from $u$ to $p$ adds one to the
+reciprocal. Every $1/p>3$ is $b+n$ with $3<b\le4$ and $n$ a
+nonnegative integer, so iteration proves \eqref{eq:strict}.
+
+For $0<p<1/3$ the non-strict bound follows at once. If it is attained,
+\eqref{eq:strict} forces $M\ge(1-p)W$, and equality here would give
+the additional outcome of weight $pW$ described after the theorem.
+Conversely, if $M>(1-p)W$, the event is exactly selection of a
+largest weight.
+
+At $p=1/3$ use the three-box argument from the introduction.
+The expected number of boxes of weight at least $W/3$ is
+$3\Prob(Z\ge W/3)$. If $M\le2W/3$, some subset has weight in
+$[W/3,2W/3]$. Indeed, take a largest weight if $M\ge W/3$, and
+otherwise accumulate weights until first reaching or exceeding $W/3$. Assigning this subset and
+its complement to two different boxes has positive probability.
+The expected number is therefore greater than one. If $M>2W/3$,
+selection of this weight is again necessary and sufficient.
+\end{proof}
+
+\section{Two estimates for a centered sum}\label{sec:comparisons}
+
+For a finite family $0\le c_i\le C_0$, put
+\[
+ q=1-p,\qquad D=q-p,\qquad
+ Y=\sum_i c_i(\xi_i-p),\qquad V=\E Y^2=pq\sum_i c_i^2 .
+\]
+Write $x_+=\max(x,0)$. We will use the two estimates below with
+different choices of the remaining coordinates.
+
+\begin{lemma}[Discrete integration by parts]\label{lem:secant}
+Let $f,g\colon\R\to\R$. Suppose that for each weight $c=c_i$ and
+every $x\in\R$,
+\begin{equation}\label{eq:secant}
+  g(x+c)-g(x)\le c\bigl(qf(x)+pf(x+c)\bigr).
+\end{equation}
+Then $\E[Yg(Y)]\le V\E f(Y)$.
+\end{lemma}
+
+\begin{proof}
+Fix all coordinates except $\xi_i$, and let $x$ be the value of $Y$
+when $\xi_i=0$. The conditional expectation of
+$c_i(\xi_i-p)g(Y)$ is
+\[
+ pqc_i\bigl(g(x+c_i)-g(x)\bigr)
+ \le pqc_i^2\bigl(qf(x)+pf(x+c_i)\bigr).
+\]
+Average over the other coordinates and sum over $i$.
+\end{proof}
+
+The three pairs in \eqref{eq:pairs} satisfy \eqref{eq:secant}
+whenever $u\ge t+q C_0$ and $d\in\R$.
+\begin{equation}\label{eq:pairs}
+ \begin{array}{c|c}
+ f(x)&g(x)\\ \hline
+ \ind{x>t}&\pos{x-u}\\
+ -\ind{x\le t}&\pos{u-x}\\
+ d&dx
+ \end{array}
+\end{equation}
+Indeed, when $x\le t<x+c$, the first positive part increases by at
+most $pc$ and the second decreases by at least $qc$. Away from a
+crossing the assertions follow from the slopes. Nonnegative linear
+combinations of admissible pairs are admissible.
+
+\begin{lemma}[Reflection]\label{lem:reflection}
+If $p\le1/2$, then for all $t\in\R$,
+\[
+  \E R_t(Y)\ge0,\qquad R_t(y)=\pos{y-t}^2-\pos{-y-t}^2 .
+\]
+\end{lemma}
+
+\begin{proof}
+Starting from $-Y$, reverse the sign of one summand at a time.
+Condition on the others and denote their signed sum minus $t$ by $x$.
+For a summand of weight $c$ the change in the conditional expectation
+of the squared positive part is
+\[
+ q\pos{x-pc}^2+p\pos{x+qc}^2-q\pos{x+pc}^2-p\pos{x-qc}^2 .
+\]
+This is even in $x$, since $(-a)_+^2=a^2-a_+^2$ and the two
+untruncated second moments coincide. For $x\le-pc$ only the second
+term can be nonzero. On $[-pc,0]$ the expression is
+$D(pqc^2-x^2)\ge0$. This proves the claim at each reversal.
+\end{proof}
+
+\section{Induction and gaps between the largest weights}\label{sec:gaps}
+
+Fix $1/4\le p<1/3$ and put
+\[
+  q=1-p,\qquad D=q-p,\qquad r=q/p,\qquad 2<r\le3.
+\]
+We prove Proposition~\ref{prop:strip} by strong induction on $m$.
+The assumption $M\le pW$ forces $m\ge4$. For any smaller nonempty
+family the strict event has probability at least $p$, either by
+induction or by selecting a weight larger than the mean. Write
+$A\ge B\ge C$ for the three largest weights.
+
+\subsection{How induction compares two tails}\label{sec:tails}
+Remove at least two coordinates and let $Y$ be the centered sum on
+the rest. For any $a>0$, add an independent coordinate of weight $a/q$.
+Its centered contribution is $-a/r$ or $a$. The enlarged family
+still has fewer than $m$ members, so
+\[
+  q\Prob(Y>a/r)+p\Prob(Y>-a)\ge p .
+\]
+Equivalently,
+\begin{equation}\label{eq:induction}
+  r\Prob(Y>a/r)\ge\Prob(Y\le-a) \qquad(a>0).
+\end{equation}
+The weak inequality in the lower tail accounts for ties.
+
+\subsection{A gap after the largest weight}\label{sec:one}
+Suppose $B\le DA$. Remove only $A$ and write $Y$ for the remaining
+centered sum. Conditioning on the first coordinate gives
+\[
+ \Prob(Z>pW)-p=\E f(Y),\qquad
+ f(y)=q\ind{y>pA}-p\ind{y\le-qA}.
+\]
+With just one weight removed, \eqref{eq:induction} is unavailable. We seek
+a function whose increments satisfy \eqref{eq:secant} and for which
+$yg(y)$ dominates a multiple of $R_{pA}(y)$. Take
+\[
+ g(y)=pq\pos{y-pA}+q^2\pos{y-qA}+p\pos{-y-2pqA}.
+\]
+For the term $q\ind{y>pA}$ in $f$, the allowed secant slope is
+$pq$ on a step crossing $pA$ from below and $q$ on a step starting
+above $pA$. Accordingly the first two terms of $g$ raise the slope by
+$pq$ at $pA$ and by $q-pq=q^2$ at $qA=pA+DA$. A crossing step has
+length at most $DA$, so it ends at or before this second breakpoint.
+For the negative term use \eqref{eq:pairs} with $t=-qA$ and
+$u=t+qDA=-2pqA$.
+
+To check $Dyg(y)\ge pq^2 R_{pA}(y)$, observe that on $[-2pqA,pA]$
+the left side vanishes and the right side is nonpositive.
+On the other three intervals the difference is
+\[
+ \begin{cases}
+  p^3(y+qA)^2, & y\le-2pqA,\\
+  p^2q(y-pA)(qA-y),& pA\le y\le qA,\\
+  q(y-qA)\bigl(Ap^3+(p^2+1-3p)y\bigr),& y\ge qA .
+ \end{cases}
+\]
+All three expressions are nonnegative, and the last is positive
+for $y>qA$. Selecting every remaining weight gives
+$Y=q(W-A)>qA$ with positive probability, since $A\le pW$.
+Lemmas~\ref{lem:secant} and~\ref{lem:reflection} now give
+\[
+   DV\E f(Y)\ge D\E[Yg(Y)]>pq^2\E R_{pA}(Y)\ge0.
+\]
+This proves the assertion since $D,V>0$.
+
+\subsection{A gap after the second weight}\label{sec:two}
+Suppose $2C\le B$. Remove $A$ and $B$ to form $Y$, and put
+$h=p(A+B)$, $t=h-B$, $v=A-h$. Conditioning on the first two
+coordinates gives
+\begin{align}
+ \Prob(Z>pW)-p
+   &=q^2\Prob(Y>h)-p^2\Prob\bigl(Y\le-q(A+B)\bigr) \notag\\
+   &\quad +pq\bigl(\Prob(Y>t)-\Prob(Y\le-v)\bigr).
+ \label{eq:two}
+\end{align}
+By \eqref{eq:induction} with $a=q(A+B)$, the first line is at least
+$(q^2-p^2r)\Prob(Y>h)>0$. Indeed $q^2-p^2r=qD>0$, and selecting
+all the remaining weights suffices since
+$W-A-B\ge(1-2p)W>pW$.
+
+To compare the two probabilities in the second line, note that
+\[
+ v\ge DB\ge qC,\qquad
+ v-2t=(1-3p)(A+B)+B\ge3qC .
+\]
+These follow from $2D\ge q$, $B\ge2C$ and $3q=2+(1-3p)$.
+Thus $u=\max(0,t+qC)$ and $b=v-qC$ satisfy $b\ge2u$. By
+\eqref{eq:pairs} we may use
+\[
+ f(y)=\ind{y>t}-\ind{y\le-v},\qquad
+ g(y)=\pos{y-u}+\pos{-y-b}.
+\]
+For $y\ge0$ we have $y\pos{y-u}\ge\pos{y-u}^2$.
+For $z\ge0$ we have $z\pos{z-b}\le\pos{z-u}^2$, since for
+$z\ge b$ the difference is $(b-2u)z+u^2$. Therefore
+\[
+ V\E f(Y)\ge\E[Yg(Y)]\ge\E R_u(Y)\ge0 .
+\]
+As $V>0$, this proves the required sign in \eqref{eq:two}.
+
+\subsection{Three comparable weights}\label{sec:three}
+We are left with $B\ge DA$ and $2C\ge B$. Rescale all weights by
+the same factor so that
+\[
+ A+B+C=S=1/p=1+r .
+\]
+Let $X$ be the selected weight among these three coordinates, and
+$Y$ the centered sum of the others, with variance $V$. Since
+$\E X=1$, the function
+\begin{equation}\label{eq:F}
+ F(y)=\Prob(X+y>1)-p
+ \quad\text{ satisfies }\quad
+ \Prob(Z>pW)-p=\E F(Y).
+\end{equation}
+The ordering and the two gap conditions imply
+\begin{equation}\label{eq:bounds}
+ A\ge S/3>1,\quad S/5\le B\le 2S/5,\quad
+ S/9\le C\le S/3,\quad B+C>1 .
+\end{equation}
+Indeed $D\ge1/3$ implies $A\le3B$, whence $S\le5B$ and
+$S\le9C$. Also $S\ge2B+B/2$, and $B+C\ge3B/2\ge A/2$
+gives $B+C\ge S/3>1$. Set
+\[
+ s=qC,\qquad U=\frac{17r-20}{9}.
+\]
+We have $r/9\le s\le r/3$. The choice of $U$ is explained below.
+We will prove $\E F(Y)>0$ when $V\le U$ by truncating a linear
+lower bound and when $V>U$ by using a quadratic lower bound.
+
+\section{Three weights and small variance}\label{sec:small}
+
+Suppose $V\le U$. We seek a lower bound for $F(y)/(pq)$ which is
+linear near the origin. Two corrections will be needed. We use
+\eqref{eq:induction} to account for the drop when $A$ alone ceases
+to suffice. We also replace the line by a constant for $y>1$, where
+$F(y)/(pq)$ has reached its maximum $1/p$.
+
+\subsection{Truncating the line}
+Reserve $q$ of this maximum for the first correction, and set
+\[
+  T=1/p-q=1+q^2/p,\qquad
+  L(y)=\begin{cases} y,&y\le1,\\ T,&y>1.\end{cases}
+\]
+To see how much variance this permits, write $x=r-2$. Since
+$q-2/3=x/(3(1+r))\le x/9$, we have
+\[
+ T=1+r-q\ge \frac73+\frac{8x}{9},\qquad
+ T-1-s\ge\frac{2r}{3}-q\ge\frac23+\frac{5x}{9}.
+\]
+Multiplying and retaining the constant and linear terms gives
+\begin{equation}\label{eq:cutoff}
+ T(T-1-s)\ge \frac{14}{9}+\frac{17x}{9}=U .
+\end{equation}
+This is the origin of the variance cutoff.
+
+Lemma~\ref{lem:secant} and \eqref{eq:pairs} at $t=1$ give
+\[
+ \E[Y\pos{Y-1-s}]\le V\Prob(Y>1).
+\]
+On $y>1$ the left integrand dominates $y(y-1-s)$, and hence also
+the tangent to that quadratic at $T$,
+\[
+ T(T-1-s)+(2T-1-s)(y-T).
+\]
+For $y\le1$ the integrand vanishes. Using \eqref{eq:cutoff} and
+$V\le U$ we obtain
+$(2T-1-s)\E[(Y-T)\ind{Y>1}]\le0$.
+The coefficient is positive, so $\E Y=0$ implies
+\begin{equation}\label{eq:line}
+ \E L(Y)\ge0 .
+\end{equation}
+
+\subsection{The correction from induction}
+Put
+\[
+ a=A-1=r-B-C>0,\qquad k=\min(q,C),\qquad
+ \ell=\begin{cases}
+    1,&B\ge q,\\ p/(1-B),& B<q.
+  \end{cases}
+\]
+The slope $\ell$ is chosen so that $\ell\le1$ and
+$\ell(1-B)\le p$. We also have $\ell\ge5/6$. Indeed, if $B<q$,
+then $B\ge(1+r)/5$ gives
+$6p-5(1-B)\ge (r-1)(r-2)/(1+r)\ge0$.
+
+We claim that for every $y$,
+\begin{equation}\label{eq:low}
+ \frac{F(y)}{pq}\ge
+ \ell L(y)+k\ind{y>a/r}-\frac{k}{r}\ind{y\le-a},
+\end{equation}
+with strict inequality for $y<0$. This suffices. The two indicator
+terms together have nonnegative expectation by \eqref{eq:induction},
+and \eqref{eq:line} handles the first term. Since $m\ge4$, selecting
+none of the remaining coordinates gives $Y<0$ with positive
+probability.
+
+The two indicator terms lower the graph of $\ell L$ by $k/r$ on the
+left and raise it by $k$ on the right, as illustrated in Figure~\ref{fig:low}.
+
+\begin{figure}[htbp]
+\centering
+\begingroup
+\setlength{\unitlength}{1pt}
+\definecolor{step}{RGB}{20,56,94}
+\definecolor{linebound}{RGB}{166,65,21}
+\newcommand{\closedpt}[2]{\put(#1,#2){\circle*{3.8}}}
+\newcommand{\openpt}[2]{\put(#1,#2){\color{white}\circle*{3.8}}\put(#1,#2){\circle{3.8}}}
+\newcommand{\xtick}[2]{\put(#1,-2){\line(0,1){4}}\put(#1,-4){\makebox(0,0)[t]{\footnotesize $#2$}}}
+\newcommand{\ytick}[2]{\put(-2,#1){\line(1,0){4}}\put(-6,#1){\makebox(0,0)[r]{$#2$}}}
+\small
+% Horizontal and vertical scales are 105 and 35 points per unit.
+\begin{picture}(386,226)(-217,-86)
+  \linethickness{.35pt}
+  {\color[gray]{.55}
+   \put(-210,0){\vector(1,0){363}}
+   \put(0,-82){\vector(0,1){216}}}%
+  \put(158,0){\makebox(0,0)[l]{$y$}}
+  \xtick{-157.5}{-3/2}\xtick{-105}{-1}\put(-65.625,-2){\line(0,1){4}}%
+  \put(-65.625,-3.5){\makebox(0,0)[t]{\scriptsize $-5/8$}}
+  \xtick{26.25}{1/4}\xtick{105}{1}
+  \ytick{-70}{-2}\ytick{-35}{-1}\ytick{35}{1}\ytick{70}{2}\ytick{105}{3}
+  {\color{step}
+   \linethickness{1.05pt}
+   \put(-210,-45){\line(1,0){39.375}}
+   \put(-170.625,-35){\line(1,0){13.125}}
+   \put(-157.5,-25){\line(1,0){65.625}}
+   \put(-91.875,-15){\line(1,0){26.25}}
+   \put(-65.625,10){\line(1,0){65.625}}
+   \put(0,35){\line(1,0){13.125}}
+   \put(13.125,60){\line(1,0){91.875}}
+   \put(105,122.5){\line(1,0){42}}
+   \closedpt{-170.625}{-45}\openpt{-170.625}{-35}
+   \closedpt{-157.5}{-35}\openpt{-157.5}{-25}
+   \closedpt{-91.875}{-25}\openpt{-91.875}{-15}
+   \closedpt{-65.625}{-15}\openpt{-65.625}{10}
+   \closedpt{0}{10}\openpt{0}{35}
+   \closedpt{13.125}{35}\openpt{13.125}{60}
+   \closedpt{105}{60}\openpt{105}{122.5}
+   \put(-202,105){\line(1,0){22}}
+   \put(-173,105){\makebox(0,0)[l]{$F(y)/(pq)$}}}%
+  {\color{linebound}
+   \linethickness{1.05pt}
+   \qbezier[350](-210,-80)(-137.8125,-55.9375)(-65.625,-31.875)%
+   \qbezier[225](-65.625,-21.875)(-19.6875,-6.5625)(26.25,8.75)%
+   \qbezier[195](26.25,33.75)(65.625,46.875)(105,60)%
+   \closedpt{-65.625}{-31.875}\openpt{-65.625}{-21.875}
+   \closedpt{26.25}{8.75}\openpt{26.25}{33.75}
+   \put(-202,85){\line(1,0){22}}
+   \put(-173,85){\makebox(0,0)[l]{Lower bound in \eqref{eq:low}}}}%
+  {\color{step}\closedpt{105}{60}}%
+\end{picture}
+\endgroup
+\caption{The lower bound for $p=2/7$ and $(A,B,C)=(13/8,1,7/8)$.
+The lower bound jumps at $-5/8$ and $1/4$ by \eqref{eq:induction}
+and at $1$ by truncation. The functions agree for $y\ge1$.
+Filled endpoints are included.}\label{fig:low}
+\end{figure}
+
+\subsection{Verification for positive arguments}
+For $y>1$ the left side of \eqref{eq:low} is $1/p=T+q$.
+For $0<y\le1$, every pair suffices by \eqref{eq:bounds}, as does
+$A$ alone. Counting the other singletons gives
+\begin{equation}\label{eq:positive}
+ \frac{F(y)}{pq}=
+ \begin{cases}
+  p,& y\le1-B,\\
+  1,& 1-B<y\le1-C,\\
+  1+q,& 1-C<y\le1.
+ \end{cases}
+\end{equation}
+On the first interval the positive indicator in \eqref{eq:low}
+vanishes, since
+\[
+ a-r(1-B)=(r-1)B-C\ge0 ,
+\]
+and $\ell y\le p$. On the second interval $\ell y+k\le1-C+C=1$.
+On the third $\ell y+k\le1+q$. This explains the choice of $k$.
+
+\subsection{Verification for nonpositive arguments}
+Write $y=-z$ with $z\ge0$. If $z<a$, choosing $A$ suffices, so
+$F(-z)\ge0$ while the right side of \eqref{eq:low} is $-\ell z$.
+If $z\ge r$, even the triple fails and
+$\ell z\ge5r/6>1/q=-F(-z)/(pq)$.
+
+It remains to consider $a\le z<r$. No singleton suffices, but the
+triple does. Let $n$ count the pairs that fail. Their three failure
+thresholds in increasing order are $r-A,r-B,r-C$, with failure
+at equality. Thus $F(-z)=(3-n)p^2q+p^3-p$, and the required strict
+inequality is
+\begin{equation}\label{eq:loss}
+   \ell z+k/r>D+np .
+\end{equation}
+For $n=0,1,2,3$ the right side is $D,q,1,1+p$, respectively.
+\par\pagebreak[3]
+\smallskip
+\noindent\emph{Case $B\ge q$.}
+Here $\ell=1$. We check the four possibilities in turn.
+\begin{itemize}
+\item If $n=0$ and $k=q$, use $q/r=p$ and
+$z\ge a\ge(r-2)/3>D-p$. If $k=C\le q$, then
+$z\ge a\ge(r-1-C)/2$ since $A\ge B$. As $C\le1$,
+\[
+ z+C/r\ge (r-2)/2+1/r>1/2\ge D.
+\]
+\item If $n=1$, then $z\ge\max(a,r-A)\ge(r-1)/2$.
+Since $k\ge1/3$, we get
+\[
+ z+k/r-q\ge\frac{r-1}{2}+\frac1{3r}-q
+   =\frac{(r-2)(3r^2-1)}{6r(r+1)}>0.
+\]
+\item If $n=2$, then $z\ge r-B\ge(3r-2)/5>q$,
+which suffices for $k=q$. For $k=C$, use $C/r\ge B/6$ to get
+$z+C/r\ge r-5B/6\ge(2r-1)/3>1$.
+\item If $n=3$, then $z\ge r-C\ge(2r-1)/3>1$.
+This suffices for $k=q$. For $k=C\le q$ we have
+$z+C/r\ge r-2C/3>3/2>1+p$.
+\end{itemize}
+
+\noindent\emph{Case $B<q$.}
+Now $k=C$. For $n\le1$, use $\ell z\ge\ell a\ge\ell r(1-B)=q$
+and $C/r>0$. For $n\ge2$,
+\[
+ \ell z\ge\ell(r-B)=1+\frac{qB-p}{1-B}\ge\frac76
+\]
+because $B\ge3/5$, $qB-p\ge1/15$ and $1-B\le2/5$.
+For $n=3$, $\ell\ge1/r$ and $B/r\ge1/5$ give
+\[
+ \ell z+C/r\ge\ell(r-C)+C/r
+ \ge \ell(r-B)+B/r\ge7/6+1/5>1+p .
+\]
+This proves \eqref{eq:loss} and finishes the case $V\le U$.
+
+\section{Three weights and large variance}\label{sec:large}
+
+Suppose $V>U$. To use the second moment of $Y$, set
+\[
+ G(y)=\E\pos{X+y-1-s}-py .
+\]
+Average the first pair in \eqref{eq:pairs} with $t=1-X$ and $u=t+s$
+over $X$ and add the linear pair with $d=-p$. This gives
+\eqref{eq:secant} for $(F,G)$, hence
+\begin{equation}\label{eq:G}
+  \E[YG(Y)]\le V\E F(Y).
+\end{equation}
+
+To exploit $V>U$, we seek an upper bound on $y^2-U$ whose
+expectation is controlled by $\E F(Y)$. We can use positive multiples
+of $F(y)$ and $yG(y)$ by \eqref{eq:G}. We can also subtract a positive
+multiple of $R_1(y)$ by Lemma~\ref{lem:reflection} and add any multiple
+of $y$ by centering.
+
+\begin{lemma}\label{lem:pointwise}
+For all $y\in\R$,
+\begin{equation}\label{eq:H}
+ H(y):=10yG(y)+\frac{35}{2}F(y)-\frac{13}{3}R_1(y)
+                -\frac{35}{4}y-y^2+U\ge0 .
+\end{equation}
+\end{lemma}
+
+Taking expectations in \eqref{eq:H} and using \eqref{eq:G},
+Lemma~\ref{lem:reflection}, $\E Y=0$ and $\E Y^2=V$ gives
+\[
+  0\le \E H(Y)\le (10V+35/2)\E F(Y)-V+U .
+\]
+Consequently $\E F(Y)\ge (V-U)/(10V+35/2)>0$, as desired.
+
+\subsection{Choice of coefficients}
+For $y=-z$ far to the left, $G(-z)=pz$ and $F(-z)=-p$.
+If the coefficient of $yG(y)$ is $\alpha$, subtracting
+$(1+\alpha/3)R_1(y)$ leaves a nonnegative quadratic coefficient
+$\alpha(1/3-p)$ there. On the right the corresponding coefficient is
+$\alpha(q-1/3)-2$, so we want $\alpha>6$.
+For $z\ge1$ each successful outcome contributes at most $441/256$
+to $z\pos{X-1-z-s}$, as shown below. Since $7/4>441/256$, using $7\alpha/4$ as the
+coefficient of $F(y)$ makes the net contribution of every such
+outcome nonnegative. The remaining constant
+on the left is $U+1+\alpha/3-7\alpha p/4\ge 23/9-\alpha/4$.
+We take $\alpha=10$, the largest integer keeping this lower bound
+nonnegative. The linear term $-35y/4$ then leaves
+the coefficient $35/4-26/3=1/12$ on $z$.
+
+\subsection{Verification of Lemma~\ref{lem:pointwise}}
+Write $\rho=pq$ and $x=r-2$. We use the elementary estimates
+\begin{equation}\label{eq:rho}
+  \frac{3}{16}\le \rho\le\frac29,\qquad
+  \frac29-\rho=\frac{x(2r-1)}{9(1+r)^2}\le\frac{x}{27},
+  \qquad
+  \frac{2}{27}-p\rho\le\frac{x}{27}.
+\end{equation}
+The middle inequality reduces to $(r-2)^2\ge0$. For the last, write
+the difference as $(2/9-\rho)/3+(1/3-p)\rho$ and use
+$1/3-p\le x/9$. Since $U=(14+17x)/9$, these imply
+\begin{equation}\label{eq:credits}
+ U+38\rho\ge39/4,\qquad
+ U+\frac{35}2\rho\ge5,\qquad
+ U+\frac{35}2 p\rho\ge14/5 .
+\end{equation}
+
+\smallskip
+\noindent\emph{All outcomes suffice, $y>1$.}
+Here $F(y)=q$ and $G(y)\ge qy-s\ge qy-r/3$ by $\E X=1$.
+It follows that
+\[
+ H(y)\ge (10q-16/3)y^2-(10r/3+1/12)y+35q/2-13/3+U .
+\]
+For fixed $y$ this lower bound is concave in $r$, since $q=r/(1+r)$
+has a positive coefficient and all other terms are affine in $r$.
+At $r=2$ and $r=3$ the quadratics in $y$ have leading coefficients
+$4/3$ and $13/6$ and discriminants $-797/432$ and $-1889/432$,
+respectively. Hence each quadratic is positive everywhere.
+
+\smallskip
+\noindent\emph{The interval $0<y\le1$.}
+Here $R_1(y)=0$. We use the three possibilities in
+\eqref{eq:positive}, starting with the largest values of $y$.
+\begin{itemize}
+\item If $C>1-y$, then $F(y)=q-q^3$. For the empty choice, of
+probability $q^3$, the positive part in $G$ vanishes. For every other
+choice bound the positive part below by its argument. As $s\le r/3$,
+\[
+ G(y)\ge qy-s+q^3(1-y+s)\ge c(y-1)+d,\quad
+ c=(1+q)\rho,\quad d=(2+q)\rho/3.
+\]
+Here $c=q-q^3$. Substitution gives $H(y)\ge Q(y)$, where
+\[
+ Q(y)=10y\bigl(c(y-1)+d\bigr)+35c/2-35y/4-y^2+U .
+\]
+Since $c+d\le3\rho\le2/3$,
+\[
+ Q(y)-Q(1)=(1-y)\bigl(1+y+35/4-10(d+cy)\bigr)\ge0 .
+\]
+Finally $10d+35c/2=(5/6)(29+25q)\rho\ge38\rho$, so
+$Q(1)\ge0$ by \eqref{eq:credits}.
+
+\item If $C\le1-y<B$, then $F(y)=\rho$ and
+$G(y)\ge qy-s\ge q(2y-1)$. Since $y(2y-1)\ge-1/8$ and
+$0\le q-2/3\le1/12$, we get
+\begin{align*}
+ H(y)&\ge \frac{20}{3}y(2y-1)-\frac5{48}+5-\frac{35}{4}y-y^2\\
+     &=\frac{37}{3}(y-5/8)^2+\frac5{64}.
+\end{align*}
+
+\item If $B\le1-y$, then $F(y)=p\rho$ and $y\le2/5$.
+Retaining only the choices containing $A$ in the positive part gives
+\[
+ G(y)\ge p\bigl(A+p(B+C)-1-s\bigr)=\rho(A-C)\ge3\rho y ,
+\]
+where $A-C=S-B-2C\ge3y$. Thus by \eqref{eq:rho} and \eqref{eq:credits},
+\[
+ H(y)\ge\frac{37}{8}y^2-\frac{35}{4}y+\frac{14}{5}.
+\]
+On $[0,2/5]$ the quadratic decreases to $1/25$.
+\end{itemize}
+
+\noindent\emph{Nonpositive arguments.}
+Write $y=-z$ and put
+\[
+ P_z=\Prob(X>1+z),\qquad M_z=\pos{X-1-z-s}.
+\]
+Then $F(-z)=P_z-p$ and $G(-z)=\E M_z+pz$. Because $G(-z)$ has
+a nonpositive coefficient in $H(-z)$, we now need upper bounds on it.
+
+\smallskip
+\noindent\emph{If $0\le z<1/2$,} either $A>1+z$ or
+$B+C=S-A\ge r-z>1+z$. Thus $A$ alone suffices or every pair
+suffices. In either case $F(-z)\ge3p^2q+p^3-p=-\rho D$.
+As $0\le X\le1/p$, we have $M_z\le(1-p(1+z))X$, whence
+$G(-z)\le q$. Consequently
+\[
+ H(-z)\ge U-\frac{35}{2}\rho D+(35/4-10q)z-z^2\ge0 .
+\]
+Indeed $D\le(1+x)/3$, $\rho\le2/9$ and $U\ge14(1+x)/9$,
+while $35/4-10q\ge5/4$.
+
+\smallskip
+\noindent\emph{If $1/2\le z<1$,} then $A+B\ge2S/3>2$, so $P_z\ge p^2$.
+Since $X\le1+r$ and $s\ge r/9$,
+\[
+ M_z\le(8r/9-z)\ind{X>1+z}.
+\]
+The coefficient $35/2-10z(8r/9-z)$ is positive because
+$z(8r/9-z)\le z(8/3-z)\le5/3$. Hence
+\[
+ \frac{35}{2}P_z-10z\E M_z
+ \ge p^2\bigl(35/2-10z(8r/9-z)\bigr).
+\]
+Using $rp^2=\rho$, we obtain
+\begin{align*}
+ H(-z)&\ge U+\frac{35}{4}z-z^2
+       -\rho\left(\frac{35}{2}+\frac{80}{9}z+10z^2\right)\\
+ &\ge\frac{14}{9}+\frac{35}{4}z-z^2
+       -\frac29\left(\frac{35}{2}+\frac{80}{9}z+10z^2\right).
+\end{align*}
+The last quadratic is concave, with values $161/648$ and $395/324$
+at $1/2$ and $1$, respectively.
+
+\smallskip
+\noindent\emph{If $z\ge1$,} we use $r-s\le21/8$. This is immediate
+for $r\le5/2$. Otherwise $D>2/5$, so $A\le5B/2$ and $S\le8C$,
+whence $s\ge r/8$ and $r-s\le7r/8\le21/8$.
+The variable $M_z$ vanishes unless $X>1+z$, and on that event
+\[
+ z M_z\le z\pos{21/8-z}\le441/256<7/4 .
+\]
+Thus $(35/2)P_z-10z\E M_z\ge0$. Since $R_1(-z)=-(z-1)^2$,
+\[
+ H(-z)\ge (10/3-10p)z^2+z/12+13/3-35p/2+U\ge0,
+\]
+where all coefficients are nonnegative by $p\le1/3$ and $U\ge14/9$.
+This completes the proof of Lemma~\ref{lem:pointwise}, the induction
+for Proposition~\ref{prop:strip}, and hence the proof of
+Theorem~\ref{thm:main}.\hfill$\square$
+
+\clearpage
+\section*{Formal verification and computational tools}
+
+The ancillary files contain a standalone formalization in Lean 4.33.1
+with Mathlib v4.33.1. The formal proofs start from the finite product
+law on $\{0,1\}^m$. Independence gives each pattern of selected indices
+$I$ probability $p^{|I|}(1-p)^{m-|I|}$, so the results carry over to any
+probability space. The formalization includes this step and identifies
+the mean with the integral of the weighted sum.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Module & Result\\
+\midrule
+\texttt{WeightedBernoulli} & The conjecture and the main induction\\
+\texttt{Sharpness} & The strict bound and equality in \eqref{eq:weak}\\
+\texttt{StrictEquality} & Equality in \eqref{eq:strict}\\
+\texttt{BernoulliProbability} & Theorem~\ref{thm:main} on a probability space\\
+\texttt{Range} & Corollary~\ref{cor:range} for the finite product law\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The Lean proof of the equality criterion in \eqref{eq:weak} takes a
+different route. It uses a derivative inequality for monotone threshold
+events. The file \texttt{Audit.lean} lists the theorem statements and
+checks their axiom dependencies. Build instructions appear in the
+accompanying \texttt{README.txt}.
+
+\subsection*{Provenance}
+The original Lean statement was contributed to \emph{Left to Solve} by
+\texttt{tox5tox5}
+(\href{https://github.com/lefttosolve2/open-math-agents/pull/24123}{PR~\#24123}).
+The sampling argument in Section~\ref{sec:reduction} builds on reduction R2
+(\href{https://github.com/lefttosolve2/open-math-agents/pull/42953}{PR~\#42953}).
+The Lean proof of the original conjecture was submitted as
+\href{https://github.com/lefttosolve2/open-math-agents/pull/259808}{PR~\#259808}
+under the account \texttt{Ico-NLE}.
+
+\subsection*{Use of AI}
+OpenAI Codex (GPT-6) played a substantial role in this work.\\
+It helped develop the proof, wrote the Lean formalization, and drafted
+the manuscript. The argument in Sections~\ref{sec:reduction}--\ref{sec:large}
+is self-contained and uses no numerical approximation.
+
+\begin{thebibliography}{9}
+
+\bibitem{FP}
+M. Abouzaid, N. Srivastava, R. Ward, and L. Williams,
+\emph{First Proof Second Batch}, 2026, \arxivref{2606.18119}.
+
+\bibitem{AEFT}
+N. Alon, Y. Emek, M. Feldman, and M. Tennenholtz,
+\emph{Adversarial leakage in games},
+SIAM J. Discrete Math. \textbf{27} (2013), no.~1, 363--385.
+\href{https://doi.org/10.1137/110858021}{doi:10.1137/110858021}.
+
+\bibitem{Barritz}
+R. Barritz, \emph{A sharp surplus bound for weighted Bernoulli sums
+with at most seven terms}, Zenodo preprint, 2026.
+\href{https://doi.org/10.5281/zenodo.23779015}{doi:10.5281/zenodo.23779015}.
+
+\bibitem{FC}
+L. Fan and Y. Chen, \emph{A proof of the Manickam--Mikl\'os--Singhi
+conjecture}, 2026, \arxivref{2611.41040}.
+
+\bibitem{Fernandez}
+A. Fernandez, \emph{Convex combinations of low probability Bernoulli variables},
+Mathematics Stack Exchange, 26 December 2012,
+\href{https://math.stackexchange.com/questions/265163}{question 265163}.
+
+\bibitem{MS}
+A. Milojevi\'c and B. Sudakov,
+\emph{On the probability a weighted Bernoulli sum exceeds its mean},
+2026, \arxivref{2606.30287}.
+
+\bibitem{Pok}
+A. Pokrovskiy, \emph{A linear bound on the Manickam--Mikl\'os--Singhi
+conjecture}, J. Combin. Theory Ser.~A \textbf{133} (2015), 280--306.
+\href{https://doi.org/10.1016/j.jcta.2015.01.007}{doi:10.1016/j.jcta.2015.01.007}.
+
+\bibitem{WL}
+J. Wen and B. Lv, \emph{Counting nonnegative $k$-sums: The
+Manickam--Mikl\'os--Singhi conjecture and beyond}, 2026,
+\arxivref{2612.12625}.
+
+\end{thebibliography}
+\end{document}

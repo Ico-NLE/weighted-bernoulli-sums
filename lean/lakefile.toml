@@ -1,0 +1,26 @@
+name = "WeightedBernoulli"
+defaultTargets = ["WeightedBernoulli", "Sharpness", "StrictEquality", "BernoulliProbability", "Range"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.1"
+
+[[lean_lib]]
+name = "WeightedBernoulli"
+
+[[lean_lib]]
+name = "Sharpness"
+
+[[lean_lib]]
+name = "StrictEquality"
+
+[[lean_lib]]
+name = "BernoulliProbability"
+
+[[lean_lib]]
+name = "Range"

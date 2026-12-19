@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "Please cite the accompanying paper when using this proof or its formalization."
+title: "Weighted Bernoulli sums at the mean"
+type: software
+authors:
+  - family-names: Rasskazov
+    given-names: Denis
+repository-code: "https://github.com/Ico-NLE/weighted-bernoulli-sums"
+keywords:
+  - probability inequalities
+  - Bernoulli sums
+  - formal verification
+  - Lean
+preferred-citation:
+  type: unpublished
+  title: "A proof of the Milojević–Sudakov conjecture on weighted Bernoulli sums"
+  authors:
+    - family-names: Rasskazov
+      given-names: Denis
+  year: 2026
+  month: 12
+  url: "https://github.com/Ico-NLE/weighted-bernoulli-sums/blob/main/paper/weighted-bernoulli-sums.pdf"
